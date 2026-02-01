@@ -1,0 +1,264 @@
+================================================================================
+DIAGRAM 1: SYSTEM ARCHITECTURE
+================================================================================
+
+flowchart TB
+    subgraph Browser["Browser (Port 3000)"]
+        subgraph React["React Frontend"]
+            App["App.js<br/>Router Setup"]
+            Login["Login.jsx<br/>Login Form"]
+            Dashboard["Dashboard.jsx<br/>User Dashboard"]
+            AuthContext["AuthContext.jsx<br/>Auth State"]
+            ProtectedRoute["ProtectedRoute.jsx<br/>Route Guard"]
+        end
+    end
+
+    subgraph Django["Django Backend (Port 8000)"]
+        URLs["urls.py<br/>URL Router"]
+        Views["views.py<br/>API Views"]
+        Serializers["serializers.py<br/>Data Serialization"]
+        Settings["settings.py<br/>Configuration"]
+    end
+
+    subgraph DB["Database"]
+        SQLite["db.sqlite3"]
+    end
+
+    App --> Login
+    App --> Dashboard
+    App --> AuthContext
+    Dashboard --> ProtectedRoute
+    AuthContext --> Views
+    Login --> AuthContext
+    Views --> Serializers
+    Views --> SQLite
+    Settings --> Views
+
+
+================================================================================
+DIAGRAM 2: AUTHENTICATION FLOW
+================================================================================
+
+sequenceDiagram
+    participant U as User
+    participant L as Login.jsx
+    participant AC as AuthContext
+    participant AS as authService
+    participant API as api.js
+    participant DJ as Django Backend
+    participant DB as Database
+
+    U->>L: Enter credentials
+    L->>AC: login(username, password)
+    AC->>AS: login(username, password)
+    AS->>API: POST /api/auth/login/
+    API->>API: Add CSRF Token
+    API->>DJ: HTTP Request
+    DJ->>DB: Authenticate user
+    DB-->>DJ: User data
+    DJ->>DJ: Create session
+    DJ-->>API: Response + Session Cookie
+    API-->>AS: User data
+    AS-->>AC: User data
+    AC->>AC: setUser(data)
+    AC-->>L: Success
+    L->>L: Navigate to /dashboard
+
+
+================================================================================
+DIAGRAM 3: FILE STRUCTURE
+================================================================================
+
+flowchart LR
+    subgraph FitQuest["FitQuest Project"]
+        subgraph DjangoSettings["FitQuest/"]
+            settings["settings.py<br/>Config Hub"]
+            urls_main["urls.py<br/>Main Router"]
+        end
+
+        subgraph Accounts["accounts/"]
+            urls_acc["urls.py<br/>Auth Endpoints"]
+            views["views.py<br/>API Logic"]
+            serializers["serializers.py<br/>JSON Conversion"]
+        end
+
+        subgraph Frontend["frontend/src/"]
+            subgraph Services["services/"]
+                api["api.js<br/>Axios Instance"]
+                authService["authService.js<br/>Auth API Calls"]
+            end
+
+            subgraph Context["context/"]
+                authContext["AuthContext.jsx<br/>Auth State"]
+            end
+
+            subgraph Pages["pages/"]
+                login["Login.jsx"]
+                dashboard["Dashboard.jsx"]
+            end
+
+            subgraph Components["components/auth/"]
+                protected["ProtectedRoute.jsx"]
+            end
+
+            appjs["App.js<br/>Router"]
+        end
+    end
+
+    urls_main --> urls_acc
+    urls_acc --> views
+    views --> serializers
+    authService --> api
+    authContext --> authService
+    login --> authContext
+    dashboard --> authContext
+    protected --> authContext
+    appjs --> login
+    appjs --> dashboard
+    appjs --> protected
+
+
+================================================================================
+DIAGRAM 4: API ENDPOINTS
+================================================================================
+
+flowchart LR
+    subgraph Frontend["React Frontend"]
+        F1["authService.js"]
+    end
+
+    subgraph Endpoints["Django API Endpoints"]
+        E1["/api/auth/csrf/<br/>GET"]
+        E2["/api/auth/login/<br/>POST"]
+        E3["/api/auth/logout/<br/>POST"]
+        E4["/api/auth/user/<br/>GET"]
+    end
+
+    subgraph Views["Django Views"]
+        V1["CSRFTokenView"]
+        V2["LoginView"]
+        V3["LogoutView"]
+        V4["CurrentUserView"]
+    end
+
+    subgraph Response["Responses"]
+        R1["CSRF Token"]
+        R2["User Data + Session"]
+        R3["Success Message"]
+        R4["User Data"]
+    end
+
+    F1 --> E1 --> V1 --> R1
+    F1 --> E2 --> V2 --> R2
+    F1 --> E3 --> V3 --> R3
+    F1 --> E4 --> V4 --> R4
+
+
+================================================================================
+DIAGRAM 5: COMPONENT HIERARCHY
+================================================================================
+
+flowchart TB
+    index["index.js<br/>Entry Point"]
+    app["App.js"]
+    authProvider["AuthProvider"]
+    router["BrowserRouter"]
+    routes["Routes"]
+
+    index --> app
+    app --> authProvider
+    app --> router
+    router --> routes
+
+    subgraph RoutePages["Route Pages"]
+        r1["/login → Login.jsx"]
+        r2["/dashboard → ProtectedRoute → Dashboard.jsx"]
+        r3["/ → Redirect to /dashboard"]
+    end
+
+    routes --> r1
+    routes --> r2
+    routes --> r3
+
+
+================================================================================
+DIAGRAM 6: DATA FLOW
+================================================================================
+
+flowchart LR
+    subgraph UI["User Interface"]
+        Form["Login Form"]
+        Dash["Dashboard"]
+    end
+
+    subgraph State["State Layer"]
+        Context["AuthContext<br/>user, loading, isAuthenticated"]
+    end
+
+    subgraph API["API Layer"]
+        Service["authService"]
+        Axios["api.js (Axios)"]
+    end
+
+    subgraph Backend["Backend"]
+        Django["Django Views"]
+        Serial["Serializers"]
+        Model["User Model"]
+    end
+
+    subgraph Storage["Storage"]
+        DB[(SQLite)]
+        Session["Session Store"]
+    end
+
+    Form -->|"login()"| Context
+    Context -->|"login()"| Service
+    Service -->|"POST"| Axios
+    Axios -->|"HTTP + CSRF"| Django
+    Django -->|"authenticate()"| Model
+    Model -->|"query"| DB
+    DB -->|"user data"| Model
+    Model -->|"user"| Serial
+    Serial -->|"JSON"| Django
+    Django -->|"create session"| Session
+    Django -->|"response"| Axios
+    Axios -->|"data"| Service
+    Service -->|"user"| Context
+    Context -->|"user"| Dash
+
+
+================================================================================
+DIAGRAM 7: FILE DEPENDENCIES
+================================================================================
+
+flowchart TB
+    subgraph Frontend["Frontend Dependencies"]
+        App["App.js"]
+        AC["AuthContext.jsx"]
+        PR["ProtectedRoute.jsx"]
+        LG["Login.jsx"]
+        DB["Dashboard.jsx"]
+        AS["authService.js"]
+        API["api.js"]
+    end
+
+    App -->|imports| AC
+    App -->|imports| PR
+    App -->|imports| LG
+    App -->|imports| DB
+    AC -->|imports| AS
+    AS -->|imports| API
+    LG -->|imports| AC
+    DB -->|imports| AC
+    PR -->|imports| AC
+
+    subgraph Backend["Backend Dependencies"]
+        URLs["FitQuest/urls.py"]
+        AccURLs["accounts/urls.py"]
+        Views["accounts/views.py"]
+        Serializers["accounts/serializers.py"]
+    end
+
+    URLs -->|includes| AccURLs
+    AccURLs -->|imports| Views
+    Views -->|imports| Serializers
